@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segurança da Informação e LGPD — Prefeitura</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #0a7e7a;
+    --teal-light: #12a09b;
+    --dark: #0D1B2A;
+    --dark2: #112233;
+    --gold: #d4a843;
+    --gold-light: #e8c068;
+    --white: #f8fafc;
+    --glass: rgba(255,255,255,0.07);
+    --glass-border: rgba(255,255,255,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--white);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* PROGRESS BAR */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    z-index: 1000;
+  }
+
+  /* SIDE PROGRESS */
+  #side-progress {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 999;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .dot.active {
+    background: var(--teal-light);
+    box-shadow: 0 0 8px var(--teal-light);
+    transform: scale(1.4);
+  }
+
+  /* SLIDE COUNTER */
+  #slide-counter {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 3px;
+    z-index: 999;
+  }
+
+  /* NAV BUTTONS */
+  .nav-btn {
+    position: fixed;
+    bottom: 28px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: var(--white);
+    border-radius: 50px;
+    padding: 10px 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s;
+    z-index: 999;
+    letter-spacing: 1px;
+  }
+  .nav-btn:hover { background: rgba(10,126,122,0.4); border-color: var(--teal); }
+  #btn-prev { left: calc(50% - 140px); }
+  #btn-next { right: calc(50% - 140px); }
+
+  /* SLIDES CONTAINER */
+  #slides {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s cubic-bezier(.4,0,.2,1), transform 0.6s cubic-bezier(.4,0,.2,1);
+    transform: translateY(30px);
+    padding: 40px 80px;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(0);
+  }
+  .slide.exit-up {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+
+  /* BACKGROUNDS */
+  .bg-mesh {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(10,126,122,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(13,27,42,0.8) 0%, transparent 60%),
+      radial-gradient(ellipse at 60% 80%, rgba(212,168,67,0.07) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* GLASS CARD */
+  .glass-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    padding: 28px;
+    transition: all 0.3s;
+  }
+  .glass-card:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(10,126,122,0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+
+  /* TYPOGRAPHY */
+  .slide-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 4vw, 52px);
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .slide-subtitle {
+    font-size: clamp(14px, 1.8vw, 18px);
+    color: rgba(255,255,255,0.6);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+  .accent-teal { color: var(--teal-light); }
+  .accent-gold { color: var(--gold); }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(10,126,122,0.2);
+    border: 1px solid rgba(10,126,122,0.4);
+    color: var(--teal-light);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  /* ALERT BOX */
+  .alert-box {
+    border-left: 3px solid var(--gold);
+    background: rgba(212,168,67,0.1);
+    border-radius: 0 12px 12px 0;
+    padding: 16px 20px;
+    margin-top: 16px;
+  }
+  .alert-box.danger {
+    border-color: #e74c3c;
+    background: rgba(231,76,60,0.1);
+  }
+  .alert-box.success {
+    border-color: var(--teal-light);
+    background: rgba(10,126,122,0.15);
+  }
+
+  /* ===== SLIDE 1 – COVER ===== */
+  #slide-1 {
+    background: radial-gradient(ellipse at center, #0d2035 0%, #0D1B2A 70%);
+  }
+  .shield-container {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 32px;
+  }
+  .shield-svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 30px rgba(10,126,122,0.6));
+    animation: shieldPulse 3s ease-in-out infinite;
+  }
+  @keyframes shieldPulse {
+    0%, 100% { filter: drop-shadow(0 0 20px rgba(10,126,122,0.5)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 45px rgba(10,126,122,0.9)); transform: scale(1.04); }
+  }
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(10,126,122,0.3);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: ringExpand 3s ease-out infinite;
+  }
+  .ring:nth-child(2) { width: 240px; height: 240px; animation-delay: 0s; }
+  .ring:nth-child(3) { width: 300px; height: 300px; animation-delay: 1s; }
+  .ring:nth-child(4) { width: 360px; height: 360px; animation-delay: 2s; }
+  @keyframes ringExpand {
+    0% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.8); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2); }
+  }
+
+  .start-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, var(--teal), var(--teal-light));
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 36px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    margin-top: 32px;
+    transition: all 0.3s;
+    box-shadow: 0 10px 30px rgba(10,126,122,0.4);
+  }
+  .start-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 40px rgba(10,126,122,0.6);
+  }
+  .start-btn svg { transition: transform 0.3s; }
+  .start-btn:hover svg { transform: translateX(4px); }
+
+  /* ===== SLIDE 2 ===== */
+  .flow-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 24px 0;
+  }
+  .flow-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .flow-icon {
+    width: 64px; height: 64px;
+    border-radius: 16px;
+    background: rgba(10,126,122,0.15);
+    border: 1px solid rgba(10,126,122,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    transition: all 0.4s;
+    animation: floatIcon 3s ease-in-out infinite;
+  }
+  .flow-item:nth-child(3) .flow-icon { animation-delay: 0.5s; }
+  .flow-item:nth-child(5) .flow-icon { animation-delay: 1s; }
+  .flow-item:nth-child(7) .flow-icon { animation-delay: 1.5s; }
+  @keyframes floatIcon {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .flow-arrow { color: var(--teal-light); font-size: 20px; opacity: 0.5; }
+  .flow-label { font-size: 12px; color: rgba(255,255,255,0.5); font-weight: 500; }
+
+  /* ===== SLIDE 4 – 5 RULES ===== */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .rule-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+  }
+  .rule-card:hover {
+    border-color: var(--teal);
+    background: rgba(10,126,122,0.15);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(0,0,0,0.3);
+  }
+  .rule-card .rule-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--teal-light);
+    opacity: 0.3;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .rule-card .rule-icon { font-size: 28px; margin-bottom: 8px; display: block; }
+  .rule-card .rule-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .rule-detail {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s, opacity 0.4s;
+    opacity: 0;
+  }
+  .rule-card.expanded .rule-detail {
+    max-height: 100px;
+    opacity: 1;
+  }
+  .rule-card.expanded {
+    border-color: var(--gold);
+    background: rgba(212,168,67,0.1);
+  }
+
+  /* ===== SLIDE 7 – PHISHING ===== */
+  .email-mock {
+    background: #1a2535;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    overflow: hidden;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+  }
+  .email-header {
+    background: #0f1c2b;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+  }
+  .email-header strong { color: rgba(255,255,255,0.7); }
+  .email-body { padding: 20px 24px; }
+  .email-body h3 { font-family: 'Syne', sans-serif; font-size: 16px; margin-bottom: 12px; }
+  .email-body p { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.7; margin-bottom: 16px; }
+  .phishing-btn {
+    background: linear-gradient(135deg, #2980b9, #1a6fa0);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+    width: 100%;
+  }
+  .phishing-btn:hover { filter: brightness(1.1); transform: scale(1.01); }
+
+  #phishing-alert {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(10px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+  #phishing-alert.show { display: flex; }
+  .phishing-alert-box {
+    background: linear-gradient(135deg, #1a0a0a, #2a0a0a);
+    border: 2px solid #e74c3c;
+    border-radius: 24px;
+    padding: 40px;
+    text-align: center;
+    max-width: 480px;
+    animation: alertBounce 0.5s cubic-bezier(.17,.67,.35,1.3);
+    box-shadow: 0 0 60px rgba(231,76,60,0.4);
+  }
+  @keyframes alertBounce {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .alert-icon-big { font-size: 64px; margin-bottom: 16px; }
+  .phishing-alert-box h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    color: #e74c3c;
+    margin-bottom: 12px;
+  }
+  .phishing-alert-box p { color: rgba(255,255,255,0.7); font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+  .close-alert {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 32px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    transition: all 0.3s;
+  }
+  .close-alert:hover { background: #c0392b; }
+
+  /* ===== SLIDE 11 – CHECKLIST ===== */
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 10px;
+  }
+  .checklist-item:hover { border-color: rgba(231,76,60,0.4); }
+  .checklist-item input[type="checkbox"] { display: none; }
+  .check-box {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.2);
+    flex-shrink: 0;
+    transition: all 0.3s;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .checklist-item.checked .check-box {
+    background: #e74c3c;
+    border-color: #e74c3c;
+  }
+  .checklist-item.checked {
+    border-color: rgba(231,76,60,0.5);
+    background: rgba(231,76,60,0.08);
+  }
+  .check-text { font-size: 14px; flex: 1; }
+  .check-warning {
+    font-size: 11px;
+    color: #e74c3c;
+    margin-top: 3px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s;
+  }
+  .checklist-item.checked .check-warning { max-height: 40px; }
+
+  /* ===== SLIDE 12 – QUIZ ===== */
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    max-width: 580px;
+    width: 100%;
+  }
+  .quiz-opt {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--white);
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+  }
+  .quiz-opt:hover { border-color: var(--teal); background: rgba(10,126,122,0.1); }
+  .quiz-opt .opt-letter {
+    display: inline-flex;
+    width: 26px; height: 26px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 6px;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    margin-right: 10px;
+    transition: all 0.3s;
+  }
+  .quiz-opt.wrong {
+    background: rgba(231,76,60,0.15);
+    border-color: #e74c3c;
+    animation: shake 0.4s;
+  }
+  .quiz-opt.correct {
+    background: rgba(10,126,122,0.2);
+    border-color: var(--teal-light);
+    box-shadow: 0 0 20px rgba(10,126,122,0.3);
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  #quiz-result {
+    margin-top: 18px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    min-height: 24px;
+    transition: all 0.3s;
+  }
+  .quiz-correct-msg { font-family: 'Syne', sans-serif; font-size: 16px; color: var(--teal-light); }
+  .quiz-correct-msg small { display: block; font-family: 'DM Sans', sans-serif; font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 400; margin-top: 4px; }
+
+  /* ===== SLIDE 13 – END ===== */
+  .end-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 32px; }
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    color: var(--white);
+    border-radius: 50px;
+    padding: 14px 28px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+  }
+  .btn-outline:hover { border-color: var(--teal); background: rgba(10,126,122,0.15); }
+  .btn-solid {
+    background: linear-gradient(135deg, var(--teal), var(--teal-light));
+    border: none;
+    box-shadow: 0 8px 24px rgba(10,126,122,0.4);
+  }
+  .btn-solid:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(10,126,122,0.5); }
+
+  /* CONTENT LAYOUT */
+  .content-center {
+    text-align: center;
+    max-width: 700px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+  .content-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    max-width: 1000px;
+    width: 100%;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .content-wide {
+    max-width: 900px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* STAGGER ANIMATIONS */
+  .stagger > * {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  .slide.active .stagger > * {
+    animation: staggerIn 0.5s ease forwards;
+  }
+  .slide.active .stagger > *:nth-child(1) { animation-delay: 0.1s; }
+  .slide.active .stagger > *:nth-child(2) { animation-delay: 0.2s; }
+  .slide.active .stagger > *:nth-child(3) { animation-delay: 0.3s; }
+  .slide.active .stagger > *:nth-child(4) { animation-delay: 0.4s; }
+  .slide.active .stagger > *:nth-child(5) { animation-delay: 0.5s; }
+  .slide.active .stagger > *:nth-child(6) { animation-delay: 0.6s; }
+  @keyframes staggerIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%;
+  }
+  .info-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+  }
+  .info-card:hover {
+    border-color: rgba(10,126,122,0.5);
+    background: rgba(10,126,122,0.1);
+    transform: translateY(-3px);
+  }
+  .info-card .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .info-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .info-card p { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.6; }
+  .info-card .card-detail {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s, margin-top 0.3s;
+    margin-top: 0;
+    line-height: 1.5;
+  }
+  .info-card.expanded .card-detail { max-height: 200px; margin-top: 10px; }
+  .info-card.expanded { border-color: var(--teal); }
+
+  /* ICON LIST */
+  .icon-list { list-style: none; }
+  .icon-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.4s;
+  }
+  .slide.active .icon-list li {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .slide.active .icon-list li:nth-child(1) { transition-delay: 0.2s; }
+  .slide.active .icon-list li:nth-child(2) { transition-delay: 0.35s; }
+  .slide.active .icon-list li:nth-child(3) { transition-delay: 0.5s; }
+  .slide.active .icon-list li:nth-child(4) { transition-delay: 0.65s; }
+  .icon-list .li-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(10,126,122,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  /* BIG QUOTE */
+  .big-quote {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 3.5vw, 42px);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* SCAN ANIMATION (slide 9) */
+  .server-visual {
+    position: relative;
+    width: 200px;
+    margin: 0 auto 24px;
+  }
+  .server-box {
+    width: 100%;
+    background: rgba(10,126,122,0.08);
+    border: 1px solid rgba(10,126,122,0.3);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .server-row {
+    height: 8px;
+    background: rgba(10,126,122,0.3);
+    border-radius: 4px;
+    animation: serverBlink 2s ease-in-out infinite;
+  }
+  .server-row:nth-child(2) { animation-delay: 0.3s; width: 80%; }
+  .server-row:nth-child(3) { animation-delay: 0.6s; width: 60%; }
+  @keyframes serverBlink {
+    0%, 100% { background: rgba(10,126,122,0.3); }
+    50% { background: rgba(10,126,122,0.7); }
+  }
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--teal-light), transparent);
+    top: 0;
+    animation: scan 2s linear infinite;
+    border-radius: 1px;
+    box-shadow: 0 0 10px var(--teal-light);
+  }
+  @keyframes scan {
+    0% { top: 0; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .slide { padding: 20px 20px 80px; }
+    .content-split { grid-template-columns: 1fr; gap: 20px; }
+    .rules-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .quiz-options { grid-template-columns: 1fr; }
+    #side-progress { right: 8px; }
+    #btn-prev { left: 16px; }
+    #btn-next { right: 16px; }
+    #slide-counter { bottom: 70px; }
+  }
+  @media (max-width: 480px) {
+    .rules-grid { grid-template-columns: repeat(2, 1fr); }
+    .flow-container { gap: 6px; }
+  }
+
+  /* Tooltip */
+  [data-tooltip] { position: relative; cursor: help; }
+  [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a2535;
+    border: 1px solid rgba(10,126,122,0.4);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 100;
+  }
+  [data-tooltip]:hover::after { opacity: 1; }
+
+  /* DIVIDER */
+  .teal-line {
+    display: block;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    border-radius: 2px;
+    margin: 12px auto;
+  }
+
+  /* HIGHLIGHT PHRASE */
+  .highlight-phrase {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(10,126,122,0.2), rgba(212,168,67,0.1));
+    border: 1px solid rgba(10,126,122,0.3);
+    border-radius: 12px;
+    padding: 16px 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(14px, 2vw, 18px);
+    font-weight: 700;
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  /* ICON REFLECTION SLIDE 5 */
+  .reflection-icons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 24px 0;
+  }
+  .refl-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    animation: iconFloat 4s ease-in-out infinite;
+    min-width: 100px;
+    text-align: center;
+    cursor: default;
+  }
+  .refl-icon:nth-child(2) { animation-delay: 1s; }
+  .refl-icon:nth-child(3) { animation-delay: 2s; }
+  @keyframes iconFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .refl-icon .ri { font-size: 36px; }
+  .refl-icon span { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+  .logo-area {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal-light);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="grid-overlay"></div>
+
+<!-- Top progress bar -->
+<div id="progress-bar" style="width: 7.7%;"></div>
+
+<!-- Side dots -->
+<div id="side-progress"></div>
+
+<!-- Slide counter -->
+<div id="slide-counter">01 / 13</div>
+
+<!-- Nav buttons -->
+<button class="nav-btn" id="btn-prev" onclick="changeSlide(-1)">← Anterior</button>
+<button class="nav-btn" id="btn-next" onclick="changeSlide(1)">Próximo →</button>
+
+<!-- Phishing Alert Overlay -->
+<div id="phishing-alert">
+  <div class="phishing-alert-box">
+    <div class="alert-icon-big">⚠️</div>
+    <h2>ATENÇÃO! PHISHING DETECTADO</h2>
+    <p>Você acabou de clicar em um link suspeito.<br>
+    Em situações reais, este clique poderia:<br><br>
+    🔴 Instalar malware no computador<br>
+    🔴 Roubar suas credenciais de acesso<br>
+    🔴 Comprometer sistemas da Prefeitura</p>
+    <p style="color:var(--teal-light); font-weight:600; margin-bottom:20px;">Na dúvida, NÃO clique. Consulte a CASTI.</p>
+    <button class="close-alert" onclick="closePhishingAlert()">Entendi — Fechar</button>
+  </div>
+</div>
+
+<!-- SLIDES -->
+<div id="slides">
+
+  <!-- SLIDE 1 – COVER -->
+  <div class="slide active" id="slide-1">
+    <div class="content-center stagger">
+      <div class="logo-area">PREFEITURA MUNICIPAL</div>
+      <div class="shield-container">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <svg class="shield-svg" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 5L10 22V55C10 75 28 92 50 105C72 92 90 75 90 55V22L50 5Z" fill="rgba(10,126,122,0.15)" stroke="url(#sg)" stroke-width="2"/>
+          <path d="M35 52L46 63L67 42" stroke="#0a7e7a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="sg" x1="10" y1="5" x2="90" y2="105">
+              <stop offset="0%" stop-color="#12a09b"/>
+              <stop offset="100%" stop-color="#d4a843"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="badge">
+        <span>🛡️</span> Treinamento Institucional
+      </div>
+      <h1 class="slide-title">Segurança da Informação<br><span class="accent-teal">e LGPD</span></h1>
+      <p class="slide-subtitle">Protegendo os dados da Prefeitura e dos cidadãos</p>
+      <button class="start-btn" onclick="changeSlide(1)">
+        Iniciar Apresentação
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SLIDE 2 – RESPONSABILIDADE -->
+  <div class="slide" id="slide-2">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">💡 Fundamentos</div>
+        <h2 class="slide-title">Proteção de dados é <span class="accent-gold">responsabilidade de todos</span></h2>
+        <p class="slide-subtitle">Cada servidor é um elo na cadeia de segurança. Um elo fraco compromete toda a estrutura.</p>
+      </div>
+      <div class="stagger" style="z-index:1">
+        <div class="flow-container">
+          <div class="flow-item">
+            <div class="flow-icon">👤</div>
+            <div class="flow-label">Cidadão</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-item">
+            <div class="flow-icon">💻</div>
+            <div class="flow-label">Sistemas</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-item">
+            <div class="flow-icon">🗄️</div>
+            <div class="flow-label">Banco de Dados</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-item">
+            <div class="flow-icon">🏛️</div>
+            <div class="flow-label">Prefeitura</div>
+          </div>
+        </div>
+        <div class="alert-box danger" style="margin-top:20px;">
+          <strong style="color:#e74c3c; font-family:'Syne',sans-serif;">Qualquer falha pode causar:</strong>
+          <ul style="margin-top:10px; padding-left:16px; color:rgba(255,255,255,0.6); font-size:13px; line-height:1.8;">
+            <li>🔴 Vazamento de dados sensíveis</li>
+            <li>🔴 Responsabilização legal pela LGPD</li>
+            <li>🔴 Danos à imagem da Prefeitura</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3 – USO MONITORADO -->
+  <div class="slide" id="slide-3">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">👁️ Monitoramento</div>
+        <h2 class="slide-title">Uso <span class="accent-teal">monitorado</span></h2>
+        <p class="slide-subtitle">Todos os acessos aos sistemas da Prefeitura são registrados e auditáveis.</p>
+        <div class="highlight-phrase" style="margin-top:24px;">
+          🛠️ Problema técnico?<br>
+          <span style="color:var(--teal-light);">Apenas a CASTI pode ajudar.</span>
+        </div>
+      </div>
+      <div>
+        <ul class="icon-list stagger">
+          <li>
+            <span class="li-icon">🌐</span>
+            <div>
+              <strong>Navegação auditada</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Todo acesso à internet é registrado e pode ser analisado.</p>
+            </div>
+          </li>
+          <li>
+            <span class="li-icon">📂</span>
+            <div>
+              <strong>Arquivos verificáveis</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Documentos abertos e criados ficam no log do sistema.</p>
+            </div>
+          </li>
+          <li>
+            <span class="li-icon">💼</span>
+            <div>
+              <strong>Uso exclusivamente profissional</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Equipamentos públicos são para atividades de trabalho.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4 – 5 REGRAS -->
+  <div class="slide" id="slide-4">
+    <div class="content-wide">
+      <div class="stagger" style="text-align:center; margin-bottom:28px;">
+        <div class="badge">📋 Regras Essenciais</div>
+        <h2 class="slide-title">5 Regras que <span class="accent-gold">todo servidor</span> deve seguir</h2>
+        <p class="slide-subtitle" style="font-size:13px;">Clique em cada card para ver os detalhes</p>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-card" onclick="toggleRule(this)">
+          <div class="rule-num">1</div>
+          <span class="rule-icon">🔒</span>
+          <div class="rule-title">Bloqueie a Tela</div>
+          <div class="rule-detail">Sempre que sair do posto, pressione <strong>Win+L</strong>. Deixar a tela desbloqueada permite acesso não autorizado.</div>
+        </div>
+        <div class="rule-card" onclick="toggleRule(this)">
+          <div class="rule-num">2</div>
+          <span class="rule-icon">🔑</span>
+          <div class="rule-title">Não Compartilhe Senha</div>
+          <div class="rule-detail">Sua senha é pessoal e intransferível. Compartilhá-la é uma infração grave e você responde pelos atos realizados com ela.</div>
+        </div>
+        <div class="rule-card" onclick="toggleRule(this)">
+          <div class="rule-num">3</div>
+          <span class="rule-icon">🚫</span>
+          <div class="rule-title">Sem Arquivos Pessoais</div>
+          <div class="rule-detail">Não salve fotos, músicas, vídeos ou documentos pessoais em equipamentos da Prefeitura.</div>
+        </div>
+        <div class="rule-card" onclick="toggleRule(this)">
+          <div class="rule-num">4</div>
+          <span class="rule-icon">🌐</span>
+          <div class="rule-title">Internet só para Trabalho</div>
+          <div class="rule-detail">Use a internet institucional apenas para atividades relacionadas às suas funções. Redes sociais pessoais são proibidas.</div>
+        </div>
+        <div class="rule-card" onclick="toggleRule(this)">
+          <div class="rule-num">5</div>
+          <span class="rule-icon">📞</span>
+          <div class="rule-title">Na dúvida, CASTI</div>
+          <div class="rule-detail">Qualquer dúvida técnica, suspeita de vírus, link estranho ou problema com senhas — a CASTI é o único suporte autorizado.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5 – REFLEXÃO -->
+  <div class="slide" id="slide-5">
+    <div class="content-center">
+      <div class="stagger">
+        <div class="badge">🤔 Reflexão</div>
+        <h2 class="slide-title">Você já fez alguma dessas<br><span class="accent-gold">ações hoje?</span></h2>
+        <div class="reflection-icons">
+          <div class="refl-icon" data-tooltip="Pendrives pessoais podem conter vírus">
+            <span class="ri">💾</span>
+            <span>Pendrive pessoal</span>
+          </div>
+          <div class="refl-icon" data-tooltip="Senhas nunca devem ser compartilhadas">
+            <span class="ri">🔓</span>
+            <span>Senha exposta</span>
+          </div>
+          <div class="refl-icon" data-tooltip="Arquivos pessoais em equipamento público">
+            <span class="ri">📁</span>
+            <span>Arquivo pessoal</span>
+          </div>
+        </div>
+        <div class="highlight-phrase">
+          ⚡ Pequenas ações podem gerar <span class="accent-gold">grandes riscos</span>.
+        </div>
+        <p class="slide-subtitle" style="margin-top:20px; font-size:13px;">Passe o mouse sobre os ícones para ver os riscos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6 – MUITO ALÉM -->
+  <div class="slide" id="slide-6">
+    <div class="content-wide">
+      <div class="stagger" style="text-align:center; margin-bottom:28px;">
+        <div class="badge">🌍 Impacto Real</div>
+        <h2 class="slide-title">Muito além de <span class="accent-teal">arquivos</span></h2>
+      </div>
+      <div class="cards-grid stagger">
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">👥</div>
+          <h3>Vidas Reais</h3>
+          <p>Dados de cidadãos são informações sensíveis de pessoas reais.</p>
+          <div class="card-detail">CPF, endereço, histórico médico, dados financeiros. Uma exposição pode arruinar a vida de uma pessoa. Você lida com isso diariamente.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">♟️</div>
+          <h3>Estratégia</h3>
+          <p>Informações institucionais são ativo estratégico da gestão pública.</p>
+          <div class="card-detail">Contratos, licitações, planejamentos — vazamentos podem comprometer políticas públicas inteiras e beneficiar terceiros de forma indevida.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">⚖️</div>
+          <h3>A Lei (LGPD)</h3>
+          <p>A Lei 13.709/2018 estabelece responsabilidades claras.</p>
+          <div class="card-detail">O setor público está sujeito à LGPD. Multas, sanções e responsabilização de agentes públicos por negligência no tratamento de dados.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">🏆</div>
+          <h3>Nossa Credibilidade</h3>
+          <p>A confiança do cidadão é o maior patrimônio da instituição.</p>
+          <div class="card-detail">Um incidente de segurança pode destruir anos de reputação institucional. Recuperar a confiança pública é muito mais difícil que prevenir o problema.</div>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:16px;">
+        <div class="highlight-phrase">🛡️ Proteger dados é proteger <span class="accent-teal">pessoas</span>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7 – PHISHING -->
+  <div class="slide" id="slide-7">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">⚠️ Phishing</div>
+        <h2 class="slide-title">Cuidado com<br><span class="accent-gold">E-mails falsos</span></h2>
+        <p class="slide-subtitle">Analise o e-mail ao lado. Algo parece errado? Clique no botão para testar sua reação.</p>
+        <div class="alert-box" style="margin-top:20px;">
+          <strong style="color:var(--gold);">🕵️ Sinais de alerta:</strong>
+          <ul style="margin-top:8px; padding-left:16px; color:rgba(255,255,255,0.6); font-size:13px; line-height:1.9;">
+            <li>Remetente desconhecido ou suspeito</li>
+            <li>Urgência excessiva ("regularize agora")</li>
+            <li>Links com URLs estranhas</li>
+            <li>Pedido de dados pessoais</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stagger">
+        <div class="email-mock">
+          <div class="email-header">
+            <div>De: <strong>segurança@prefeitura-gov.net.br</strong></div>
+            <div style="margin-top:4px;">Assunto: <strong>⚠️ URGENTE: Regularize seu acesso</strong></div>
+          </div>
+          <div class="email-body">
+            <h3>⚠️ Seu acesso será bloqueado</h3>
+            <p>Identificamos uma inconsistência no seu cadastro. Para evitar o bloqueio imediato do seu acesso aos sistemas municipais, <strong>clique no botão abaixo</strong> e confirme seus dados em até 24 horas.</p>
+            <button class="phishing-btn" onclick="showPhishingAlert()">
+              🔗 Clique aqui para regularizar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8 – PATRIMÔNIO -->
+  <div class="slide" id="slide-8">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">🖥️ Equipamentos</div>
+        <h2 class="slide-title">Cuide do<br><span class="accent-teal">Patrimônio Público</span></h2>
+        <p class="slide-subtitle">Equipamentos públicos têm protocolo específico de manutenção. Tentativas não autorizadas pioram o problema.</p>
+        <div class="alert-box" style="border-color:var(--gold);">
+          <strong style="color:var(--gold);">🛠️ Suporte Oficial: CASTI</strong>
+          <p style="font-size:13px; color:rgba(255,255,255,0.6); margin-top:6px;">Ramal interno disponível em horário comercial. Registre sempre um chamado formal.</p>
+        </div>
+      </div>
+      <div>
+        <ul class="icon-list">
+          <li>
+            <span class="li-icon">🔧</span>
+            <div>
+              <strong>Não tente consertar</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Qualquer tentativa de reparo não autorizada pode anular a garantia e agravar o problema.</p>
+            </div>
+          </li>
+          <li>
+            <span class="li-icon">🔩</span>
+            <div>
+              <strong>Não abra o gabinete</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Abrir equipamentos sem autorização é proibido e pode invalidar o inventário patrimonial.</p>
+            </div>
+          </li>
+          <li>
+            <span class="li-icon">📵</span>
+            <div>
+              <strong>Não instale softwares</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Programas não homologados podem conter malware ou conflitar com sistemas municipais.</p>
+            </div>
+          </li>
+          <li>
+            <span class="li-icon">📞</span>
+            <div>
+              <strong>Acione a CASTI imediatamente</strong>
+              <p style="font-size:12px; color:rgba(255,255,255,0.5); margin-top:3px;">Todo problema técnico deve ser reportado e documentado formalmente.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9 – TRANSPARÊNCIA -->
+  <div class="slide" id="slide-9">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">🔍 Auditoria</div>
+        <h2 class="slide-title">Transparência e <span class="accent-teal">Segurança</span></h2>
+        <p class="slide-subtitle">O ambiente de trabalho digital é auditado. Isso protege a instituição — e os servidores que agem corretamente.</p>
+        <ul class="icon-list" style="margin-top:16px;">
+          <li>
+            <span class="li-icon">🌐</span>
+            <div><strong>Internet registrada</strong><br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Cada URL acessada fica em log com hora e usuário.</span></div>
+          </li>
+          <li>
+            <span class="li-icon">📋</span>
+            <div><strong>Arquivos verificados</strong><br><span style="font-size:12px;color:rgba(255,255,255,0.5)">Criação, abertura e exclusão de arquivos são rastreáveis.</span></div>
+          </li>
+        </ul>
+        <div class="highlight-phrase" style="margin-top:20px; font-size:14px;">
+          ✅ Quem usa corretamente <span class="accent-teal">não tem nada a temer</span>.
+        </div>
+      </div>
+      <div class="stagger" style="display:flex;align-items:center;justify-content:center;">
+        <div>
+          <div class="server-visual">
+            <div class="server-box">
+              <div class="server-row"></div>
+              <div class="server-row"></div>
+              <div class="server-row"></div>
+              <div class="server-row" style="width:70%"></div>
+              <div class="server-row" style="width:45%"></div>
+            </div>
+            <div class="scan-line"></div>
+          </div>
+          <p style="text-align:center; font-size:12px; color:rgba(255,255,255,0.3); margin-top:12px; font-family:'Syne',sans-serif; letter-spacing:2px;">SISTEMA EM MONITORAMENTO</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10 – LGPD NA PRÁTICA -->
+  <div class="slide" id="slide-10">
+    <div class="content-wide">
+      <div class="stagger" style="text-align:center; margin-bottom:28px;">
+        <div class="badge">⚖️ LGPD</div>
+        <h2 class="slide-title">LGPD na <span class="accent-gold">prática</span></h2>
+        <p class="slide-subtitle">Situações cotidianas que podem violar a Lei Geral de Proteção de Dados. Clique para ver os riscos.</p>
+      </div>
+      <div class="cards-grid stagger">
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">📸</div>
+          <h3>Fotos e Prints de Tela</h3>
+          <p>Fotografar ou tirar prints de sistemas com dados de cidadãos.</p>
+          <div class="card-detail">Isso configura coleta não autorizada de dados pessoais, podendo ser considerada violação da LGPD. A imagem pode conter CPF, nome, endereço — dados que não podem circular fora do sistema controlado.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">💬</div>
+          <h3>Grupos de WhatsApp</h3>
+          <p>Compartilhar informações de cidadãos em grupos de mensagens.</p>
+          <div class="card-detail">Mesmo em grupos "internos", o WhatsApp não é uma plataforma segura e homologada. O envio de dados pessoais viola a LGPD e pode resultar em sanções administrativas.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">📧</div>
+          <h3>E-mail Pessoal</h3>
+          <p>Enviar documentos institucionais para contas de e-mail pessoais.</p>
+          <div class="card-detail">Informações sigilosas enviadas para e-mails pessoais (Gmail, Hotmail) saem do ambiente seguro e controlado da Prefeitura, expondo dados e violando políticas de segurança.</div>
+        </div>
+        <div class="info-card" onclick="toggleCard(this)">
+          <div class="card-icon">🖨️</div>
+          <h3>Impressões Descuidadas</h3>
+          <p>Deixar documentos com dados pessoais na impressora ou mesa.</p>
+          <div class="card-detail">Documentos físicos com dados de cidadãos abandonados em áreas comuns são uma forma de vazamento de dados. Sempre retire suas impressões imediatamente e descarte com picote.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11 – CHECKLIST -->
+  <div class="slide" id="slide-11">
+    <div class="content-split">
+      <div class="stagger">
+        <div class="badge">✅ Autoavaliação</div>
+        <h2 class="slide-title">Checklist de <span class="accent-gold">riscos</span></h2>
+        <p class="slide-subtitle">Marque as situações que aconteceram com você. Cada seleção revela o risco envolvido.</p>
+        <div id="checklist-score" style="margin-top:20px; font-size:13px; color:rgba(255,255,255,0.4); font-family:'Syne',sans-serif;"></div>
+      </div>
+      <div class="stagger">
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <input type="checkbox">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="check-text">💾 Usei pendrive pessoal no computador da Prefeitura</div>
+            <div class="check-warning">⚠️ RISCO: Pendrives podem carregar vírus e malware que infectam toda a rede.</div>
+          </div>
+        </div>
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <input type="checkbox">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="check-text">🔓 Deixei o computador desbloqueado ao me ausentar</div>
+            <div class="check-warning">⚠️ RISCO: Acesso não autorizado a sistemas e dados sigilosos.</div>
+          </div>
+        </div>
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <input type="checkbox">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="check-text">🔑 Compartilhei minha senha com um colega</div>
+            <div class="check-warning">⚠️ RISCO: Você responde juridicamente por todos os atos feitos com sua senha.</div>
+          </div>
+        </div>
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <input type="checkbox">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="check-text">📁 Salvei arquivos pessoais no computador do trabalho</div>
+            <div class="check-warning">⚠️ RISCO: Violação de políticas institucionais e possível exposição de dados.</div>
+          </div>
+        </div>
+        <div class="checklist-item" onclick="toggleCheck(this)">
+          <input type="checkbox">
+          <div class="check-box">✓</div>
+          <div>
+            <div class="check-text">📲 Fotografei a tela com dados de cidadãos</div>
+            <div class="check-warning">⚠️ RISCO: Violação direta da LGPD. Pode resultar em sanções administrativas.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12 – QUIZ -->
+  <div class="slide" id="slide-12">
+    <div class="content-center stagger">
+      <div class="badge">🎯 Quiz Final</div>
+      <h2 class="slide-title">Qual atitude está <span class="accent-teal">correta</span>?</h2>
+      <p class="slide-subtitle" style="margin-bottom:24px;">Selecione a opção que representa a conduta adequada de um servidor público.</p>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="answerQuiz(this, false)">
+          <span class="opt-letter">A</span> Emprestar sua senha para um colega terminar um relatório urgente
+        </button>
+        <button class="quiz-opt correct-answer" onclick="answerQuiz(this, true)">
+          <span class="opt-letter">B</span> Bloquear a tela ao se ausentar e nunca compartilhar a senha
+        </button>
+        <button class="quiz-opt" onclick="answerQuiz(this, false)">
+          <span class="opt-letter">C</span> Trazer um pendrive de casa para salvar arquivos do trabalho
+        </button>
+        <button class="quiz-opt" onclick="answerQuiz(this, false)">
+          <span class="opt-letter">D</span> Baixar um programa gratuito da internet para agilizar o trabalho
+        </button>
+      </div>
+      <div id="quiz-result"></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13 – END -->
+  <div class="slide" id="slide-13">
+    <div class="content-center stagger">
+      <div class="shield-container" style="width:120px; height:120px;">
+        <svg class="shield-svg" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 5L10 22V55C10 75 28 92 50 105C72 92 90 75 90 55V22L50 5Z" fill="rgba(10,126,122,0.2)" stroke="url(#sg2)" stroke-width="2"/>
+          <path d="M35 52L46 63L67 42" stroke="#d4a843" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="sg2" x1="10" y1="5" x2="90" y2="105">
+              <stop offset="0%" stop-color="#12a09b"/>
+              <stop offset="100%" stop-color="#d4a843"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="teal-line"></span>
+      <h2 class="slide-title">Segurança é<br><span class="accent-teal">responsabilidade de todos</span></h2>
+      <p class="slide-subtitle" style="max-width:480px; margin:0 auto;">Você concluiu o treinamento. Aplique esses conhecimentos diariamente para proteger os dados dos cidadãos e a integridade da Prefeitura.</p>
+      <div class="end-btns">
+        <button class="btn-outline btn-solid" onclick="goToSlide(0)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Reiniciar Apresentação
+        </button>
+        <a class="btn-outline" href="#" onclick="simulatePDF(event)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Baixar Material PDF
+        </a>
+      </div>
+      <p style="font-size:11px; color:rgba(255,255,255,0.2); margin-top:28px; font-family:'Syne',sans-serif; letter-spacing:2px;">PREFEITURA MUNICIPAL — CASTI — SEGURANÇA DA INFORMAÇÃO</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 13;
+  let current = 0;
+  let isAnimating = false;
+
+  // Build side dots
+  const sideProg = document.getElementById('side-progress');
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.title = 'Slide ' + (i + 1);
+    d.onclick = () => goToSlide(i);
+    sideProg.appendChild(d);
+  }
+
+  function goToSlide(idx) {
+    if (isAnimating || idx === current) return;
+    isAnimating = true;
+
+    const slides = document.querySelectorAll('.slide');
+    const oldSlide = slides[current];
+    const newSlide = slides[idx];
+    const dir = idx > current ? 1 : -1;
+
+    oldSlide.style.transform = dir > 0 ? 'translateY(-30px)' : 'translateY(30px)';
+    oldSlide.style.opacity = '0';
+    oldSlide.style.pointerEvents = 'none';
+
+    setTimeout(() => {
+      oldSlide.classList.remove('active');
+      oldSlide.style.transform = '';
+      oldSlide.style.opacity = '';
+
+      current = idx;
+      newSlide.classList.add('active');
+      updateUI();
+
+      setTimeout(() => { isAnimating = false; }, 650);
+    }, 300);
+  }
+
+  function changeSlide(dir) {
+    const next = current + dir;
+    if (next < 0 || next >= TOTAL) return;
+    goToSlide(next);
+  }
+
+  function updateUI() {
+    // Progress bar
+    document.getElementById('progress-bar').style.width = ((current + 1) / TOTAL * 100) + '%';
+
+    // Counter
+    const num = String(current + 1).padStart(2, '0');
+    const tot = String(TOTAL).padStart(2, '0');
+    document.getElementById('slide-counter').textContent = num + ' / ' + tot;
+
+    // Dots
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+
+    // Nav buttons
+    document.getElementById('btn-prev').style.opacity = current === 0 ? '0.3' : '1';
+    document.getElementById('btn-next').style.opacity = current === TOTAL - 1 ? '0.3' : '1';
+  }
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') changeSlide(-1);
+  });
+
+  // Touch/swipe
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  });
+  document.addEventListener('touchend', e => {
+    const dx = touchStartX - e.changedTouches[0].clientX;
+    const dy = touchStartY - e.changedTouches[0].clientY;
+    if (Math.abs(dx) < Math.abs(dy)) {
+      if (dy > 50) changeSlide(1);
+      if (dy < -50) changeSlide(-1);
+    } else {
+      if (dx > 50) changeSlide(1);
+      if (dx < -50) changeSlide(-1);
+    }
+  });
+
+  // Mouse wheel
+  let wheelLock = false;
+  document.addEventListener('wheel', e => {
+    if (wheelLock) return;
+    wheelLock = true;
+    if (e.deltaY > 0) changeSlide(1);
+    else changeSlide(-1);
+    setTimeout(() => { wheelLock = false; }, 800);
+  });
+
+  // INTERACTIONS
+  function toggleRule(card) {
+    const wasExpanded = card.classList.contains('expanded');
+    document.querySelectorAll('.rule-card').forEach(c => c.classList.remove('expanded'));
+    if (!wasExpanded) card.classList.add('expanded');
+  }
+
+  function toggleCard(card) {
+    const wasExpanded = card.classList.contains('expanded');
+    document.querySelectorAll('.info-card').forEach(c => c.classList.remove('expanded'));
+    if (!wasExpanded) card.classList.add('expanded');
+  }
+
+  function showPhishingAlert() {
+    document.getElementById('phishing-alert').classList.add('show');
+  }
+
+  function closePhishingAlert() {
+    document.getElementById('phishing-alert').classList.remove('show');
+  }
+
+  function toggleCheck(item) {
+    item.classList.toggle('checked');
+    const checked = document.querySelectorAll('.checklist-item.checked').length;
+    const score = document.getElementById('checklist-score');
+    if (checked === 0) {
+      score.textContent = '';
+    } else if (checked === 1) {
+      score.textContent = '⚠️ 1 risco identificado — atenção!';
+      score.style.color = '#e8c068';
+    } else if (checked <= 3) {
+      score.textContent = `🔴 ${checked} riscos identificados — reveja seus hábitos!`;
+      score.style.color = '#e74c3c';
+    } else {
+      score.textContent = `🚨 ${checked} riscos! Treinamento urgente necessário.`;
+      score.style.color = '#e74c3c';
+    }
+  }
+
+  function answerQuiz(btn, correct) {
+    const result = document.getElementById('quiz-result');
+    document.querySelectorAll('.quiz-opt').forEach(b => {
+      b.disabled = true;
+      b.style.opacity = '0.5';
+    });
+    btn.style.opacity = '1';
+    btn.disabled = false;
+
+    if (correct) {
+      btn.classList.add('correct');
+      result.innerHTML = '<div class="quiz-correct-msg">✅ Correto!<small>Bloquear a tela e proteger a senha são as atitudes fundamentais de todo servidor.</small></div>';
+    } else {
+      btn.classList.add('wrong');
+      // Show correct
+      document.querySelectorAll('.quiz-opt').forEach(b2 => {
+        if (b2.classList.contains('correct-answer')) {
+          b2.classList.add('correct');
+          b2.style.opacity = '1';
+        }
+      });
+      result.innerHTML = '<div style="color:#e74c3c; font-family:Syne,sans-serif; font-size:14px;">❌ Incorreto. A resposta correta está destacada em verde.</div>';
+    }
+
+    // Re-enable after 3s
+    setTimeout(() => {
+      document.querySelectorAll('.quiz-opt').forEach(b => {
+        b.disabled = false;
+        b.style.opacity = '1';
+        b.classList.remove('correct', 'wrong');
+      });
+      result.innerHTML = '';
+    }, 3500);
+  }
+
+  function simulatePDF(e) {
+    e.preventDefault();
+    const btn = e.currentTarget;
+    const orig = btn.innerHTML;
+    btn.innerHTML = '⏳ Gerando PDF...';
+    setTimeout(() => {
+      btn.innerHTML = '✅ PDF disponível!';
+      setTimeout(() => { btn.innerHTML = orig; }, 2000);
+    }, 1500);
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
